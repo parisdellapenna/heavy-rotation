@@ -457,6 +457,7 @@ function startPreview(){
   if(loadedId!==v.id){loadedId=v.id;P.loadVideoById({videoId:v.id,startSeconds:PREVIEW_START})}
   else P.playVideo();
  }catch(e){}
+ pvT=setTimeout(function(){if(mode==='wall'&&still&&pvWant&&pvWant===loadedId)pv.classList.add('on')},1500);
 }
 function onState(e){
  const S=window.YT.PlayerState;
@@ -530,7 +531,8 @@ function showCred(){
 function hideCred(){clearTimeout(credT);$('#cred').classList.remove('on')}
 setInterval(function(){
  if(mode!=='full'||adOn||!ytReady)return;
- let t=0,d=0;try{t=P.getCurrentTime()||0;d=P.getDuration()||0}catch(e){}
+ let t=0,d=0,st=-1;try{st=P.getPlayerState();t=P.getCurrentTime()||0;d=P.getDuration()||0}catch(e){}
+ if(st!==1&&st!==2)return;
  $('#bar i').style.width=d?(t/d*100).toFixed(2)+'%':'0';
  if(credState===0&&t>1.2){credState=1;showCred()}
  else if(credState===1&&d>90&&d-t<16&&d-t>3){credState=2;showCred()}
