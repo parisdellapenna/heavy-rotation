@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Heavy Rotation</title>
+<meta name="description" content="Music videos only. Flip through a wall of official music videos, watch them move, press OK to play one with sound.">
+<meta name="theme-color" content="#050506">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://i.ytimg.com">
+<link rel="preconnect" href="https://www.youtube.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#050506;--ink:#f5f5f7;--dim:#8d8d96;--acc:#ff3b5c;--W:640px;--H:360px;--cy:400px}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--ink);overflow:hidden}
+body{font:400 16px/1.35 Archivo,"Segoe UI",Roboto,system-ui,sans-serif;-webkit-font-smoothing:antialiased;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+#app{outline:0}
+body.nocur,body.nocur *{cursor:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app" tabindex="-1">
+
+<style>
+#glow{position:fixed;top:0;left:0;right:0;bottom:0;pointer-events:none;background:radial-gradient(ellipse 55% 42% at 50% var(--cy),#202028 0%,#0c0c10 55%,#050506 100%)}
+#top{position:fixed;top:0;left:0;right:0;z-index:6;display:flex;align-items:center;padding:2.4vh 3vw}
+.logo{display:flex;align-items:center;font-weight:900;letter-spacing:-.02em;font-size:20px;font-size:clamp(18px,1.6vw,34px);line-height:1;white-space:nowrap}
+.logo i{width:.5em;height:.5em;border-radius:50%;background:var(--acc);margin-right:.5em;box-shadow:0 0 .6em var(--acc);animation:air 2.4s ease-in-out infinite}
+@keyframes air{50%{opacity:.35;box-shadow:none}}
+#ch{display:flex;flex:1;justify-content:center;overflow:hidden;margin:0 2vw}
+#ch button{padding:.5em 1em;margin:0 .2vw;border-radius:999px;font-weight:600;font-size:15px;font-size:clamp(13px,1vw,22px);color:var(--dim);white-space:nowrap;transition:color .2s,background .2s}
+#ch button:hover{color:var(--ink)}
+#ch button.on{color:#050506;background:var(--ink)}
+#ch button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+#clock{font-weight:600;font-size:16px;font-size:clamp(14px,1.1vw,24px);color:var(--dim);font-variant-numeric:tabular-nums}
+#fs{display:grid;place-items:center;width:44px;height:44px;margin-left:1vw;border-radius:50%;color:var(--dim)}
+#fs:hover{color:var(--ink);background:#ffffff14}
+#fs svg{width:22px;height:22px;fill:currentColor}
+@media (max-width:760px){#top{flex-wrap:wrap}#ch{order:3;flex:0 0 100%;margin:1.2vh 0 0;justify-content:flex-start;overflow-x:auto;scrollbar-width:none}#clock{margin-left:auto}}
+</style>
+<div id="glow"></div>
+<header id="top">
+  <div class="logo"><i></i>HEAVY ROTATION</div>
+  <nav id="ch" aria-label="Channels"></nav>
+  <div id="clock"></div>
+  <button id="fs" title="Full screen" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M4 4h6v2H6v4H4zm10 0h6v6h-2V6h-4zM4 14h2v4h4v2H4zm14 0h2v6h-6v-2h4z"/></svg></button>
+</header>
+
+<style>
+#stage{position:fixed;top:0;left:0;right:0;bottom:0;z-index:1;overflow:hidden;touch-action:none}
+.cv{position:absolute;left:calc(50% - var(--W) / 2);top:calc(var(--cy) - var(--H) / 2);width:var(--W);height:var(--H);border-radius:6px;overflow:hidden;background:#111;backface-visibility:hidden;-webkit-backface-visibility:hidden;will-change:transform;-webkit-box-reflect:below 2px linear-gradient(transparent 58%,rgba(255,255,255,.3));cursor:pointer}
+.cv .tx{position:absolute;top:0;left:0;right:0;bottom:0;display:flex;flex-direction:column;justify-content:flex-end;padding:6%;background:linear-gradient(135deg,var(--c1),var(--c2))}
+.cv .tx b{font-weight:900;font-size:calc(var(--W) * .075);line-height:1;letter-spacing:-.02em}
+.cv .tx span{font-size:calc(var(--W) * .04);opacity:.8;margin-top:.4em}
+.cv img{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .45s}
+.cv img.on{opacity:1}
+.cv i{position:absolute;top:0;left:0;right:0;bottom:0;background:#000;opacity:0;pointer-events:none}
+</style>
+<main id="stage" aria-label="Music videos"></main>
+
+<style>
+#info{position:fixed;left:0;right:0;z-index:4;text-align:center;padding:0 6vw;top:calc(var(--cy) + var(--H) / 2 + var(--H) * .36);pointer-events:none}
+#t{font-weight:800;font-size:3vw;font-size:clamp(24px,2.7vw,60px);line-height:1.08;letter-spacing:-.015em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#a{font-size:1.5vw;font-size:clamp(16px,1.4vw,30px);color:var(--dim);margin-top:.35em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#n{font-size:1vw;font-size:clamp(12px,.85vw,18px);color:#5f5f68;margin-top:1em;font-variant-numeric:tabular-nums}
+#hint{position:fixed;bottom:2.6vh;left:0;right:0;z-index:4;display:flex;justify-content:center;flex-wrap:wrap;color:#6c6c75;font-size:14px;font-size:clamp(12px,.9vw,19px);pointer-events:none}
+#hint span{margin:0 1.2vw;white-space:nowrap}
+#hint kbd{font:inherit;font-weight:600;color:var(--ink);border:1px solid #34343b;border-radius:6px;padding:.1em .5em;margin-right:.4em}
+@media (hover:none) and (pointer:coarse){#hint{display:none}}
+</style>
+<section id="info" aria-live="polite"><h1 id="t"></h1><p id="a"></p><p id="n"></p></section>
+<footer id="hint"><span><kbd>← →</kbd>Flip</span><span><kbd>OK</kbd>Play with sound</span><span><kbd>↑ ↓</kbd>Channel</span><span><kbd>Back</kbd>Return to the wall</span></footer>
+
+<style>
+#osd{position:fixed;right:4vw;top:13vh;z-index:7;text-align:right;font-weight:900;font-size:6vw;font-size:clamp(44px,5.4vw,128px);line-height:1;letter-spacing:-.03em;opacity:0;transition:opacity .4s;pointer-events:none;text-shadow:0 2px 24px #000}
+#osd.on{opacity:1}
+#osd small{display:block;font-size:.2em;font-weight:600;color:var(--dim);letter-spacing:0;margin-top:.4em}
+#toast{position:fixed;left:50%;bottom:9vh;z-index:40;transform:translate(-50%,10px);background:#1c1c22;padding:.8em 1.3em;border-radius:12px;font-size:16px;font-size:clamp(15px,1.1vw,24px);opacity:0;transition:opacity .3s,transform .3s;pointer-events:none;max-width:90vw;text-align:center;box-shadow:0 10px 40px #000a}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+</style>
+<div id="osd"></div>
+<div id="toast" role="status"></div>
+
+<style>
+#shade{position:fixed;top:0;left:0;right:0;bottom:0;z-index:20;background:#000;opacity:0;pointer-events:none;transition:opacity .45s}
+#pv{position:fixed;z-index:3;transform-origin:0 0;overflow:hidden;opacity:0;pointer-events:none;background:#000;transition:transform .55s cubic-bezier(.2,.8,.2,1),opacity .35s,border-radius .55s}
+#pv.on{opacity:1}
+#pv iframe{width:100%;height:100%;border:0;display:block}
+body.full #shade{opacity:1;pointer-events:auto}
+body.full #pv{z-index:21;opacity:1;pointer-events:auto}
+#hot{position:fixed;top:0;left:0;right:0;height:11vh;z-index:22;display:none}
+body.full #hot{display:block}
+#bar{position:fixed;left:0;right:0;top:0;height:4px;z-index:24;background:#ffffff14;opacity:0;transition:opacity .3s;pointer-events:none}
+#bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .5s linear}
+#hud{position:fixed;top:0;left:0;right:0;z-index:23;display:flex;align-items:center;padding:2.6vh 3vw 7vh;background:linear-gradient(rgba(0,0,0,.8),rgba(0,0,0,0));opacity:0;transform:translateY(-12px);transition:opacity .3s,transform .3s;pointer-events:none}
+body.full.hud #hud{opacity:1;transform:none;pointer-events:auto}
+body.full.hud #bar{opacity:1}
+#hud button{display:grid;place-items:center;flex:none;width:52px;height:52px;width:clamp(44px,3.4vw,72px);height:clamp(44px,3.4vw,72px);margin-right:.8vw;border-radius:50%;background:rgba(255,255,255,.12)}
+#hud button:hover,#hud button:focus-visible{background:var(--ink);color:#000;outline:0}
+#hud svg{width:46%;height:46%;fill:currentColor}
+#ht{margin-left:1vw;font-weight:700;font-size:1.4vw;font-size:clamp(15px,1.3vw,28px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ht small{color:#c9c9cf;font-weight:400;font-size:1em;margin-left:.6em}
+#cred{position:fixed;left:4.5vw;bottom:10vh;z-index:22;font-size:1.6vw;font-size:clamp(17px,1.55vw,34px);line-height:1.22;text-shadow:0 1px 4px rgba(0,0,0,.8);opacity:0;transform:translateX(-16px);transition:opacity .6s,transform .6s;pointer-events:none}
+#cred.on{opacity:1;transform:none}
+#cred b{display:block;font-weight:800}
+#cred span{display:block}
+#cred small{display:block;color:#ddd;font-size:.72em;margin-top:.25em}
+</style>
+<div id="shade"></div>
+<div id="pv"><div id="yt"></div></div>
+<div id="hot"></div>
+<div id="bar"><i></i></div>
+<div id="hud">
+  <button id="bk" title="Back to the wall" aria-label="Back to the wall"><svg viewBox="0 0 24 24"><path d="M15.4 4 7.4 12l8 8 1.4-1.4L10.2 12l6.6-6.6z"/></svg></button>
+  <button id="pr" title="Previous video" aria-label="Previous video"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zm3.5 7L18 5v14z"/></svg></button>
+  <button id="pp" title="Play or pause" aria-label="Play or pause"><svg viewBox="0 0 24 24"><path id="ppi" d="M7 5h4v14H7zm6 0h4v14h-4z"/></svg></button>
+  <button id="nx" title="Next video" aria-label="Next video"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM6 5l8.5 7L6 19z"/></svg></button>
+  <div id="ht"></div>
+</div>
+<div id="cred"><b id="ca"></b><span id="ct"></span><small id="cy"></small></div>
+
+<style>
+#ad{position:fixed;top:0;left:0;right:0;bottom:0;z-index:30;display:none;background:var(--acc);color:#fff;overflow:hidden;padding:6vh 6vw;flex-direction:column}
+#ad.on{display:flex}
+#ad.media{background:#000}
+#admedia{position:absolute;top:0;left:0;right:0;bottom:0;z-index:-1}
+#admedia img,#admedia video{width:100%;height:100%;object-fit:cover}
+#ad.media #admedia::after{content:"";position:absolute;top:0;left:0;right:0;bottom:0;background:linear-gradient(90deg,rgba(0,0,0,.75),rgba(0,0,0,.1))}
+#ad .lbl{font-weight:600;font-size:1.2vw;font-size:clamp(14px,1.1vw,24px);opacity:.9}
+#adbody{flex:1;display:flex;flex-direction:column;justify-content:center;max-width:72vw}
+#adbody h2{font-weight:900;font-size:7vw;font-size:clamp(40px,6.2vw,150px);line-height:.98;letter-spacing:-.03em}
+#adbody p{font-size:2vw;font-size:clamp(18px,1.8vw,40px);margin-top:.6em;max-width:34em}
+#adbody .cta{align-self:flex-start;margin-top:1.4em;background:#fff;color:#000;font-weight:800;padding:.6em 1.1em;border-radius:999px;font-size:1.4vw;font-size:clamp(16px,1.3vw,30px)}
+#adfoot{display:flex;justify-content:space-between;align-items:center;font-size:1.2vw;font-size:clamp(14px,1.1vw,24px)}
+#adsample{opacity:.75}
+#skip{padding:.7em 1.4em;border-radius:999px;background:rgba(0,0,0,.35);font-weight:700}
+#skip:disabled{opacity:.65;cursor:default}
+</style>
+<section id="ad" aria-live="polite">
+  <div id="admedia"></div>
+  <div class="lbl">Station break · <span id="adc"></span></div>
+  <div id="adbody"></div>
+  <div id="adfoot"><span id="adsample"></span><button id="skip" disabled>Skip</button></div>
+</section>
+
+</div>
+
+<script>
+{
+/* ============================================================
+   VIDEOS — [YouTube video id, artist, title, year, genre]
+   Add your own: open the official video on YouTube, copy the
+   11 characters after "watch?v=" and add a line below.
+   Videos that are deleted or blocked from embedding are
+   dropped automatically.
+   ============================================================ */
+const V=[
+['fJ9rUzIMcZQ','Queen','Bohemian Rhapsody',1975,'rock'],
+['FTQbiNvZqaY','Toto','Africa',1982,'rock'],
+['btPJPFnesV4','Survivor','Eye of the Tiger',1982,'rock'],
+['oJL-lCzEXgI','Duran Duran','Hungry Like the Wolf',1982,'pop'],
+['sOnqjkJTMaA','Michael Jackson','Thriller',1983,'pop'],
+['Zi_XLOBDo_Y','Michael Jackson','Billie Jean',1983,'pop'],
+['oRdxUFDoQe0','Michael Jackson','Beat It',1983,'pop'],
+['PIb6AZdTr-A','Cyndi Lauper','Girls Just Want to Have Fun',1983,'pop'],
+['lcOxhH8N3Bo','Bonnie Tyler','Total Eclipse of the Heart',1983,'pop'],
+['djV11Xbc914','a-ha','Take On Me',1985,'pop'],
+['aGCdLKXNF3w','Tears for Fears','Everybody Wants to Rule the World',1985,'pop'],
+['9jK-NcRmVcw','Europe','The Final Countdown',1986,'rock'],
+['lDK9QqIzhwk','Bon Jovi',"Livin' on a Prayer",1986,'rock'],
+['dQw4w9WgXcQ','Rick Astley','Never Gonna Give You Up',1987,'pop'],
+['eH3giaIzONA','Whitney Houston','I Wanna Dance with Somebody',1987,'pop'],
+['1w7OgIMMRc4',"Guns N' Roses","Sweet Child O' Mine",1988,'rock'],
+['h_D3VFfhvs4','Michael Jackson','Smooth Criminal',1988,'pop'],
+['79fzeNUqQbQ','Madonna','Like a Prayer',1989,'pop'],
+['hTWKbfoikeg','Nirvana','Smells Like Teen Spirit',1991,'rock'],
+['XFkzRNyygfk','Radiohead','Creep',1992,'rock'],
+['HEXWRTEbj1I','Haddaway','What Is Love',1993,'dance'],
+['z5rRZdiu1UE','Beastie Boys','Sabotage',1994,'rock'],
+['kemivUKb4f4','Weezer','Buddy Holly',1994,'rock'],
+['YgSPaXgAdzE','Beck','Loser',1994,'rock'],
+['fPO76Jlnz6c','Coolio',"Gangsta's Paradise",1995,'hiphop'],
+['8WEtxJ4-sh4','TLC','Waterfalls',1995,'pop'],
+['gJLIiF15wjQ','Spice Girls','Wannabe',1996,'pop'],
+['eBG7P-K-r1Y','Foo Fighters','Everlong',1997,'rock'],
+['ZyhrYis509A','Aqua','Barbie Girl',1997,'dance'],
+['C-u5WLJ9Yk4','Britney Spears','...Baby One More Time',1998,'pop'],
+['68ugkg9RePc','Eiffel 65','Blue (Da Ba Dee)',1998,'dance'],
+['4fndeDfaWCg','Backstreet Boys','I Want It That Way',1999,'pop'],
+['_CL6n0FJZpk','Dr. Dre','Still D.R.E.',1999,'hiphop'],
+['YlUKcNNmywk','Red Hot Chili Peppers','Californication',1999,'rock'],
+['L_jWHffIx5E','Smash Mouth','All Star',1999,'rock'],
+['y6120QOlsfU','Darude','Sandstorm',1999,'dance'],
+['9Ht5RZpzPqw','blink-182','All the Small Things',1999,'rock'],
+['MYxAiK6VnXw','OutKast','Ms. Jackson',2000,'hiphop'],
+['eVTXPUF4Oz4','Linkin Park','In the End',2001,'rock'],
+['wCDIYvFmgW8','Fatboy Slim','Weapon of Choice',2001,'dance'],
+['FPoKiGQzbSQ','Missy Elliott','Get Ur Freak On',2001,'hiphop'],
+['YVkUvmDQ3HY','Eminem','Without Me',2002,'hiphop'],
+['_Yhyp-_hX2s','Eminem','Lose Yourself',2002,'hiphop'],
+['PWgvGjAhvIw','OutKast','Hey Ya!',2003,'hiphop'],
+['5qm8PH4xAss','50 Cent','In Da Club',2003,'hiphop'],
+['kXYiU_JCYtU','Linkin Park','Numb',2003,'rock'],
+['0J2QdDbelmY','The White Stripes','Seven Nation Army',2003,'rock'],
+['GxBSyx85Kp8','Usher','Yeah!',2004,'pop'],
+['gGdGFtwCNBE','The Killers','Mr. Brightside',2004,'rock'],
+['Soa3gO7tL-c','Green Day','Boulevard of Broken Dreams',2004,'rock'],
+['HyHNuVaZJ-k','Gorillaz','Feel Good Inc.',2005,'rock'],
+['DUT5rEU6pqM','Shakira',"Hips Don't Lie",2006,'pop'],
+['dTAAsCNK7RA','OK Go','Here It Goes Again',2006,'rock'],
+['CvBfHwUxHIk','Rihanna','Umbrella',2007,'pop'],
+['4m1EFMoRFvY','Beyoncé','Single Ladies (Put a Ring on It)',2008,'pop'],
+['dvgZkm1xWPE','Coldplay','Viva La Vida',2008,'rock'],
+['qrO4YZeyl0I','Lady Gaga','Bad Romance',2009,'pop'],
+['uSD4vsh1zDA','Black Eyed Peas','I Gotta Feeling',2009,'pop'],
+['8UVNT4wvIGY','Gotye','Somebody That I Used to Know',2011,'pop'],
+['KQ6zr6kCPj8','LMFAO','Party Rock Anthem',2011,'dance'],
+['9bZkp7q19f0','PSY','Gangnam Style',2012,'pop'],
+['fWNaR-rxAic','Carly Rae Jepsen','Call Me Maybe',2012,'pop'],
+['QK8mJJJvaes','Macklemore & Ryan Lewis','Thrift Shop',2012,'hiphop'],
+['ZbZSe6N_BXs','Pharrell Williams','Happy',2013,'pop'],
+['IcrbM1l_BoI','Avicii','Wake Me Up',2013,'dance'],
+['My2FRPA3Gf8','Miley Cyrus','Wrecking Ball',2013,'pop'],
+['CevxZvSJLk8','Katy Perry','Roar',2013,'pop'],
+['OPf0YbXqDm0','Mark Ronson ft. Bruno Mars','Uptown Funk',2014,'pop'],
+['nfWlot6h_JM','Taylor Swift','Shake It Off',2014,'pop'],
+['e-ORhEE9VVg','Taylor Swift','Blank Space',2014,'pop'],
+['2vjPBrBU-TM','Sia','Chandelier',2014,'pop'],
+['RgKAFK5djSk','Wiz Khalifa ft. Charlie Puth','See You Again',2015,'hiphop'],
+['YQHsXMglC9A','Adele','Hello',2015,'pop'],
+['uxpDa-c-4Mc','Drake','Hotline Bling',2015,'hiphop'],
+['pXRviuL6vMY','Twenty One Pilots','Stressed Out',2015,'rock'],
+['UqyT8IEBkvY','Bruno Mars','24K Magic',2016,'pop'],
+['kJQP7kiw5Fk','Luis Fonsi ft. Daddy Yankee','Despacito',2017,'pop'],
+['JGwWNGJdvx8','Ed Sheeran','Shape of You',2017,'pop'],
+['tvTRZJ-4EyI','Kendrick Lamar','HUMBLE.',2017,'hiphop'],
+['7wtfhZwyrcc','Imagine Dragons','Believer',2017,'rock'],
+['VYOjWnS4cMY','Childish Gambino','This Is America',2018,'hiphop'],
+['6ONRf7h3Mdk','Travis Scott','SICKO MODE',2018,'hiphop'],
+['IHNzOHi8sJs','BLACKPINK','DDU-DU DDU-DU',2018,'pop'],
+['DyDfgMOUjCI','Billie Eilish','bad guy',2019,'pop'],
+['QYh6mYIJG2Y','Ariana Grande','7 rings',2019,'pop'],
+['w2Ov5jzm3j8','Lil Nas X ft. Billy Ray Cyrus','Old Town Road',2019,'hiphop'],
+['wXhTHyIgQ_U','Post Malone','Circles',2019,'pop'],
+['4NRXx6U8ABQ','The Weeknd','Blinding Lights',2020,'pop'],
+['TUVcZfQe-Kw','Dua Lipa','Levitating',2020,'pop'],
+['gdZLi9oWNZg','BTS','Dynamite',2020,'pop'],
+['pok8H_KF1FA','Doja Cat','Say So',2020,'pop'],
+['mRD0-GxqHVo','Glass Animals','Heat Waves',2020,'rock'],
+['gNi_6U5Pm_o','Olivia Rodrigo','good 4 u',2021,'rock'],
+['adLGHcj_fmA','Silk Sonic','Leave the Door Open',2021,'pop'],
+['6swmTBVI83k','Lil Nas X','MONTERO (Call Me By Your Name)',2021,'hiphop'],
+['H5v3kku4y6Q','Harry Styles','As It Was',2022,'pop'],
+['IXXxciRUMzE','Lizzo','About Damn Time',2022,'pop'],
+['b1kbLwvqugk','Taylor Swift','Anti-Hero',2022,'pop'],
+['G7KNmW9a75Y','Miley Cyrus','Flowers',2023,'pop'],
+['eVli-tstM5E','Sabrina Carpenter','Espresso',2024,'pop'],
+['kPa7bsKwL-c','Lady Gaga & Bruno Mars','Die With A Smile',2024,'pop'],
+['ekr2nIex040','ROSÉ & Bruno Mars','APT.',2024,'pop']
+];
+
+/* ============================================================
+   ADS — shown full screen between videos, never on top of a
+   video. "every": a station break after this many videos.
+   Each spot: text, or set img / video to a full URL of your
+   sponsor's image (jpg/png) or video (mp4).
+   ============================================================ */
+const ADS={every:3,seconds:12,skipAfter:6,spots:[
+ {label:'Sample house ad. Swap in a real sponsor in the ADS list.',brand:'Your brand. 85 inches tall.',line:'A full-screen spot between music videos, on every screen running Heavy Rotation.',cta:'Book this spot · ads@yourdomain.com',img:'',video:''}
+]};
+
+const PREVIEW_START=40; // seconds into each video the muted preview starts
+
+const $=function(s){return document.querySelector(s)};
+const stage=$('#stage'),pv=$('#pv'),root=document.documentElement,body=document.body,app=$('#app');
+const ALL=V.map(function(v,i){var h=(i*47)%360;return {id:v[0],a:v[1],t:v[2],y:v[3],g:v[4],c1:'hsl('+h+',58%,30%)',c2:'hsl('+((h+50)%360)+',65%,10%)'}});
+const dead={},best={},chPos={};
+const rnd=ALL.slice();
+for(let i=rnd.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));const x=rnd[i];rnd[i]=rnd[j];rnd[j]=x}
+const byYear=function(f){return function(){return ALL.filter(f).sort(function(a,b){return a.y-b.y})}};
+const CH=[
+ {n:'Shuffle',f:function(){return rnd.slice()}},
+ {n:'Retro',f:byYear(function(v){return v.y<1990})},
+ {n:'90s',f:byYear(function(v){return v.y>=1990&&v.y<2000})},
+ {n:'2000s',f:byYear(function(v){return v.y>=2000&&v.y<2010})},
+ {n:'2010s',f:byYear(function(v){return v.y>=2010&&v.y<2020})},
+ {n:'Now',f:byYear(function(v){return v.y>=2020})},
+ {n:'Hip-hop',f:byYear(function(v){return v.g==='hiphop'})},
+ {n:'Rock',f:byYear(function(v){return v.g==='rock'})}
+];
+
+let G={W:640,H:360,cy:400,sp:128,gap:270,dz:380,vis:8};
+let list=[],cards=[],ch=0,pos=0,target=0,raf=0,last=0,drag=null,shown=-1,still=true;
+let mode='wall',P=null,ytReady=false,loadedId=null,pvWant=null,pvT=0;
+let sinceAd=0,adOn=false,adT=0,adDone=null,adLeft=0,adSkip=0,adIdx=0,credState=0,credT=0,hudT=0,curT=0,osdT=0,toastT=0,rzT=0;
+
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function clamp(k){return Math.max(0,Math.min(list.length-1,k))}
+
+/* ---------- geometry ---------- */
+function layout(){
+ const vw=innerWidth,vh=innerHeight,port=vh>vw;
+ G.W=Math.round(Math.min(vw*(port?.66:.4),vh*.5*16/9));
+ G.H=Math.round(G.W*9/16);
+ G.cy=Math.round(vh*(port?.42:.45));
+ G.sp=G.W*.2;G.gap=G.W*.42;G.dz=G.W*.6;
+ G.vis=Math.min(9,Math.ceil((vw/2-G.gap)/G.sp)+2);
+ root.style.setProperty('--W',G.W+'px');
+ root.style.setProperty('--H',G.H+'px');
+ root.style.setProperty('--cy',G.cy+'px');
+ stage.style.perspective=(G.W*2.4)+'px';
+ stage.style.perspectiveOrigin='50% '+G.cy+'px';
+ render();placePv();
+}
+function fitBox(){const vw=innerWidth,vh=innerHeight,w=Math.min(vw,vh*16/9),h=w*9/16;return {x:(vw-w)/2,y:(vh-h)/2,w:w,h:h}}
+function placePv(){
+ const F=fitBox();
+ pv.style.left=F.x+'px';pv.style.top=F.y+'px';pv.style.width=F.w+'px';pv.style.height=F.h+'px';
+ if(mode==='wall'){
+  const s=G.W/F.w,cx=(innerWidth-G.W)/2,cy=G.cy-G.H/2;
+  pv.style.transform='translate('+(cx-F.x)+'px,'+(cy-F.y)+'px) scale('+s+')';
+  pv.style.borderRadius=(6/s)+'px';
+ }else{pv.style.transform='none';pv.style.borderRadius='0'}
+}
+
+/* ---------- the wall ---------- */
+function build(){
+ stage.innerHTML=list.map(function(v){return '<div class="cv" style="display:none;--c1:'+v.c1+';--c2:'+v.c2+'"><div class="tx"><b>'+esc(v.a)+'</b><span>'+esc(v.t)+'</span></div><img alt="" draggable="false"><i></i></div>'}).join('');
+ cards=Array.prototype.slice.call(stage.children);
+ cards.forEach(function(c){c._v=0;c._s=c.lastElementChild;c._img=c.querySelector('img')});
+}
+function render(){
+ const n=cards.length;
+ for(let i=0;i<n;i++){
+  const c=cards[i],o=i-pos,ao=Math.abs(o);
+  if(ao>G.vis){if(c._v){c.style.display='none';c._v=0}continue}
+  if(!c._v){c.style.display='';c._v=1;thumb(i)}
+  const s=o<0?-1:1,a=Math.min(ao,1);
+  const x=o*G.sp+s*a*G.gap,z=-a*G.dz,r=-s*a*72;
+  c.style.transform='translate3d('+x.toFixed(1)+'px,0,'+z.toFixed(1)+'px) rotateY('+r.toFixed(2)+'deg)';
+  c.style.zIndex=1000-Math.round(ao*10);
+  c._s.style.opacity=Math.min(.85,a*.42+Math.min(ao,8)*.045).toFixed(3);
+ }
+ const k=n?clamp(Math.round(pos)):-1;
+ if(k!==shown){shown=k;info()}
+}
+function info(){
+ const v=list[shown];
+ if(!v){$('#t').textContent='Nothing on this channel';$('#a').textContent='';$('#n').textContent='';return}
+ $('#t').textContent=v.t;
+ $('#a').textContent=v.a+' · '+v.y;
+ $('#n').textContent=(shown+1)+' / '+list.length+'  ·  '+CH[ch].n;
+}
+const Q=['maxresdefault','sddefault','hqdefault'];
+function thumb(i){
+ const c=cards[i],v=list[i],im=c._img;
+ if(c._l)return;c._l=1;
+ im.onload=function(){im.classList.add('on')};
+ if(best[v.id]){im.src=best[v.id];return}
+ let k=0;
+ const tryQ=function(){
+  const u='https://i.ytimg.com/vi/'+v.id+'/'+Q[k]+'.jpg';
+  im.onload=function(){
+   if(im.naturalWidth<=120){if(k<Q.length-1){k++;tryQ()}else kill(v.id)}
+   else{best[v.id]=u;im.classList.add('on')}
+  };
+  im.onerror=function(){if(k<Q.length-1){k++;tryQ()}};
+  im.src=u;
+ };
+ tryQ();
+}
+function kill(id){
+ if(dead[id])return;dead[id]=1;
+ const i=list.findIndex(function(v){return v.id===id});
+ if(i<0)return;
+ list.splice(i,1);cards[i].remove();cards.splice(i,1);
+ const n=list.length;
+ if(i<target||target>n-1)target=Math.max(0,target-1);
+ if(i<pos)pos=Math.max(0,pos-1);
+ if(pos>n-1)pos=Math.max(0,n-1);
+ shown=-1;render();
+ if(still&&mode==='wall'){pos=target;render();onSettle()}
+}
+
+/* ---------- motion ---------- */
+function kick(){still=false;if(!raf){last=performance.now();raf=requestAnimationFrame(tick)}}
+function tick(t){
+ const dt=Math.min(.1,Math.max(.001,(t-last)/1000));last=t;
+ if(!drag){const d=target-pos;pos=Math.abs(d)<.002?target:pos+d*(1-Math.exp(-dt*12))}
+ render();
+ if(drag||pos!==target){raf=requestAnimationFrame(tick)}else{raf=0;still=true;onSettle()}
+}
+function moveTo(k){
+ if(!list.length)return;
+ target=clamp(k);
+ if(Math.abs(target-pos)>8)pos=target-(target>pos?8:-8);
+ hidePv();kick();
+}
+function step(d){moveTo(Math.round(target)+d)}
+function onSettle(){
+ clearTimeout(pvT);
+ if(list[target])chPos[CH[ch].n]=list[target].id;
+ if(mode==='wall')pvT=setTimeout(startPreview,350);
+}
+
+/* ---------- channels ---------- */
+const tabsEl=$('#ch');
+tabsEl.innerHTML=CH.map(function(c,i){return '<button data-k="'+i+'">'+esc(c.n)+'</button>'}).join('');
+tabsEl.addEventListener('mousedown',function(e){e.preventDefault()});
+tabsEl.addEventListener('click',function(e){const b=e.target.closest('button');if(b)setCh(+b.dataset.k)});
+function setCh(k,first){
+ if(!first&&list[target])chPos[CH[ch].n]=list[target].id;
+ ch=(k+CH.length)%CH.length;
+ list=CH[ch].f().filter(function(v){return !dead[v.id]});
+ build();
+ const id=chPos[CH[ch].n];
+ let k2=id?list.findIndex(function(v){return v.id===id}):-1;
+ if(k2<0)k2=ch===0?Math.floor(list.length/2):0;
+ pos=target=Math.max(0,k2);shown=-1;
+ hidePv();render();still=true;onSettle();
+ Array.prototype.forEach.call(tabsEl.children,function(b,i){b.classList.toggle('on',i===ch)});
+ const on=tabsEl.children[ch];if(on&&on.scrollIntoView&&innerWidth<760)try{on.scrollIntoView({inline:'center',block:'nearest'})}catch(e){}
+ if(!first){
+  osd(CH[ch].n,'Channel '+(ch+1)+' · '+list.length+' videos');
+  try{stage.animate([{opacity:0},{opacity:1}],{duration:380})}catch(e){}
+ }
+ try{localStorage.setItem('hr.ch',String(ch))}catch(e){}
+ app.focus();
+}
+function osd(big,small){
+ const o=$('#osd');o.innerHTML=esc(big)+'<small>'+esc(small)+'</small>';o.classList.add('on');
+ clearTimeout(osdT);osdT=setTimeout(function(){o.classList.remove('on')},1600);
+}
+function toast(m){
+ const t=$('#toast');t.textContent=m;t.classList.add('on');
+ clearTimeout(toastT);toastT=setTimeout(function(){t.classList.remove('on')},3800);
+}
+
+/* ---------- YouTube player: muted preview on the wall, full screen with sound ---------- */
+function hidePv(){
+ clearTimeout(pvT);
+ if(mode!=='wall')return;
+ pv.classList.remove('on');
+ if(pvWant&&ytReady){try{P.pauseVideo()}catch(e){}}
+ pvWant=null;
+}
+function startPreview(){
+ if(mode!=='wall'||!ytReady||!still||document.hidden)return;
+ const v=list[target];if(!v)return;
+ pvWant=v.id;placePv();
+ try{
+  P.mute();
+  if(loadedId!==v.id){loadedId=v.id;P.loadVideoById({videoId:v.id,startSeconds:PREVIEW_START})}
+  else P.playVideo();
+ }catch(e){}
+}
+function onState(e){
+ const S=window.YT.PlayerState;
+ if(e.data===S.PLAYING){
+  if(mode==='wall'&&pvWant&&pvWant===loadedId&&still)pv.classList.add('on');
+  if(mode==='full'){$('#ppi').setAttribute('d','M7 5h4v14H7zm6 0h4v14h-4z');hud()}
+ }else if(e.data===S.PAUSED){
+  if(mode==='full'){$('#ppi').setAttribute('d','M8 5v14l11-7z');body.classList.add('hud');clearTimeout(hudT)}
+ }else if(e.data===S.ENDED){
+  if(mode==='wall'){try{P.seekTo(PREVIEW_START,true);P.playVideo()}catch(x){}}
+  else if(mode==='full'&&!adOn)next();
+ }
+}
+function onErr(e){
+ const c=e.data,id=loadedId;
+ if(c===100||c===101||c===150){
+  loadedId=null;
+  if(mode==='full'){
+   toast("That one won't play outside YouTube, so it's skipped");
+   kill(id);
+   if(list.length){sinceAd=Math.max(0,sinceAd-1);play(list[clamp(target)])}else closePlayer();
+  }else{pv.classList.remove('on');pvWant=null;kill(id)}
+ }else toast("YouTube couldn't play that one right now");
+}
+function openPlayer(){
+ if(mode!=='wall'||!list.length)return;
+ if(!ytReady){toast(location.protocol==='file:'?'Open this from a web address. YouTube won’t play videos from a file on disk.':'Still connecting to YouTube…');return}
+ if(!still){cancelAnimationFrame(raf);raf=0;pos=target;render();still=true}
+ clearTimeout(pvT);
+ mode='full';body.classList.add('full');
+ try{history.pushState({hr:1},'')}catch(e){}
+ placePv();pv.classList.add('on');
+ play(list[target]);
+}
+function play(v){
+ if(!v)return;
+ loadedId=v.id;pvWant=null;credState=0;hideCred();
+ try{P.unMute();P.setVolume(100);P.loadVideoById({videoId:v.id,startSeconds:0})}catch(e){}
+ sinceAd++;
+ $('#ht').innerHTML=esc(v.t)+'<small>'+esc(v.a)+'</small>';
+ $('#bar i').style.width='0';
+ hud();
+}
+function jump(k){target=pos=clamp(k);render();if(mode==='full')play(list[target])}
+function next(){
+ const n=list.length;if(!n)return;
+ const k=(target+1)%n;
+ if(sinceAd>=ADS.every&&ADS.spots.length)showAd(function(){jump(k)});else jump(k);
+}
+function prev(){const n=list.length;if(n)jump((target-1+n)%n)}
+function closePlayer(fromPop){
+ if(mode!=='full')return;
+ if(adOn)endAd(true);
+ mode='wall';body.classList.remove('full');body.classList.remove('hud');hideCred();
+ try{P.mute()}catch(e){}
+ placePv();
+ const v=list[target];
+ if(v&&loadedId===v.id){pvWant=loadedId;pv.classList.add('on');try{P.playVideo()}catch(e){}}
+ else{pv.classList.remove('on');onSettle()}
+ if(!fromPop)setTimeout(function(){if(history.state&&history.state.hr)history.back()},150);
+ app.focus();
+}
+function toggle(){try{if(P.getPlayerState()===1)P.pauseVideo();else P.playVideo()}catch(e){}}
+function seek(d){try{P.seekTo(Math.max(0,(P.getCurrentTime()||0)+d),true)}catch(e){}}
+function hud(){body.classList.add('hud');clearTimeout(hudT);hudT=setTimeout(function(){body.classList.remove('hud')},3200)}
+function showCred(){
+ const v=list[target];if(!v)return;
+ $('#ca').textContent=v.a;$('#ct').textContent='“'+v.t+'”';$('#cy').textContent=String(v.y);
+ const c=$('#cred');c.classList.add('on');clearTimeout(credT);credT=setTimeout(hideCred,7000);
+}
+function hideCred(){clearTimeout(credT);$('#cred').classList.remove('on')}
+setInterval(function(){
+ if(mode!=='full'||adOn||!ytReady)return;
+ let t=0,d=0;try{t=P.getCurrentTime()||0;d=P.getDuration()||0}catch(e){}
+ $('#bar i').style.width=d?(t/d*100).toFixed(2)+'%':'0';
+ if(credState===0&&t>1.2){credState=1;showCred()}
+ else if(credState===1&&d>90&&d-t<16&&d-t>3){credState=2;showCred()}
+},500);
+
+/* ---------- station breaks (your ads) ---------- */
+function showAd(done){
+ const s=ADS.spots[adIdx++%ADS.spots.length];
+ adOn=true;adDone=done;sinceAd=0;
+ try{P.stopVideo()}catch(e){}
+ hideCred();body.classList.remove('hud');
+ const b=$('#adbody');b.textContent='';
+ const h=document.createElement('h2');h.textContent=s.brand||'';b.appendChild(h);
+ if(s.line){const p=document.createElement('p');p.textContent=s.line;b.appendChild(p)}
+ if(s.cta){const c=document.createElement('div');c.className='cta';c.textContent=s.cta;b.appendChild(c)}
+ const m=$('#admedia');m.textContent='';
+ const ad=$('#ad');ad.classList.remove('media');
+ if(s.video){const vd=document.createElement('video');vd.src=s.video;vd.autoplay=true;vd.playsInline=true;vd.loop=true;m.appendChild(vd);ad.classList.add('media');try{const r=vd.play();if(r&&r.catch)r.catch(function(){})}catch(e){}}
+ else if(s.img){const im=document.createElement('img');im.src=s.img;im.alt='';m.appendChild(im);ad.classList.add('media')}
+ $('#adsample').textContent=s.label||'';
+ adLeft=ADS.seconds;adSkip=ADS.skipAfter;
+ ad.classList.add('on');tickAd();clearInterval(adT);adT=setInterval(tickAd,1000);
+}
+function tickAd(){
+ if(adLeft<=0)return endAd();
+ $('#adc').textContent='Back to the videos in '+adLeft;
+ const sk=$('#skip');
+ if(adSkip>0){sk.disabled=true;sk.textContent='Skip in '+adSkip}else{sk.disabled=false;sk.textContent='Skip  (OK)'}
+ adLeft--;adSkip--;
+}
+function endAd(cancel){
+ if(!adOn)return;adOn=false;clearInterval(adT);
+ $('#ad').classList.remove('on');$('#admedia').textContent='';
+ const d=adDone;adDone=null;if(!cancel&&d)d();
+}
+$('#skip').addEventListener('click',function(){if(adSkip<=0)endAd()});
+
+/* ---------- remote, keyboard, mouse, touch ---------- */
+const KC={37:'L',39:'R',38:'U',40:'D',13:'OK',32:'PP',10009:'BACK',27:'BACK',8:'BACK',461:'BACK',166:'BACK',415:'PLAY',19:'PAUSE',10252:'PP',179:'PP',413:'STOP',178:'STOP',417:'FF',412:'RW',427:'CU',428:'CD',33:'CU',34:'CD',176:'NEXT',177:'PREV',70:'F'};
+addEventListener('keydown',function(e){
+ const k=KC[e.keyCode];
+ const dig=(e.keyCode>=49&&e.keyCode<=57)?e.keyCode-49:-1;
+ if(!k&&dig<0)return;
+ if(e.target&&e.target.tagName==='BUTTON'&&(k==='OK'||k==='PP')&&mode!=='wall'&&!adOn)return;
+ if(adOn){
+  e.preventDefault();
+  if((k==='OK'||k==='PP'||k==='R'||k==='NEXT')&&adSkip<=0)endAd();
+  else if(k==='BACK'||k==='STOP')closePlayer();
+  return;
+ }
+ if(mode==='full'){
+  e.preventDefault();
+  switch(k){
+   case 'BACK':case 'STOP':closePlayer();return;
+   case 'OK':case 'PP':toggle();break;
+   case 'PLAY':try{P.playVideo()}catch(x){}break;
+   case 'PAUSE':try{P.pauseVideo()}catch(x){}break;
+   case 'R':case 'CU':case 'NEXT':next();break;
+   case 'L':case 'CD':case 'PREV':prev();break;
+   case 'FF':seek(15);break;
+   case 'RW':seek(-15);break;
+   case 'U':case 'D':showCred();break;
+   case 'F':fsToggle();break;
+  }
+  if(!adOn)hud();
+  return;
+ }
+ if(dig>=0){if(dig<CH.length){e.preventDefault();setCh(dig)}return}
+ switch(k){
+  case 'L':case 'PREV':case 'RW':e.preventDefault();step(-1);break;
+  case 'R':case 'NEXT':case 'FF':e.preventDefault();step(1);break;
+  case 'U':case 'CU':e.preventDefault();setCh(ch+1);break;
+  case 'D':case 'CD':e.preventDefault();setCh(ch-1);break;
+  case 'OK':case 'PP':case 'PLAY':e.preventDefault();openPlayer();break;
+  case 'F':fsToggle();break;
+  case 'BACK':if(e.keyCode===10009&&window.tizen){try{window.tizen.application.getCurrentApplication().exit()}catch(x){}}break;
+ }
+},true);
+addEventListener('popstate',function(){if(mode==='full')closePlayer(true)});
+
+let wacc=0;
+addEventListener('wheel',function(e){
+ if(mode!=='wall')return;
+ e.preventDefault();
+ const d=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY;
+ const unit=e.deltaMode===1?3:60;
+ wacc+=d;
+ while(Math.abs(wacc)>=unit){const s=wacc>0?1:-1;step(s);wacc-=s*unit}
+},{passive:false});
+
+stage.addEventListener('pointerdown',function(e){
+ if(mode!=='wall'||e.button>0)return;
+ drag={x:e.clientX,p:pos,lx:e.clientX,lt:e.timeStamp,v:0,m:false};
+ try{stage.setPointerCapture(e.pointerId)}catch(x){}
+});
+stage.addEventListener('pointermove',function(e){
+ if(!drag)return;
+ const dx=e.clientX-drag.x;
+ if(!drag.m&&Math.abs(dx)>8){drag.m=true;hidePv();kick()}
+ if(drag.m){
+  pos=Math.max(-.45,Math.min(list.length-.55,drag.p-dx/(G.W*.3)));
+  const dt=e.timeStamp-drag.lt;
+  if(dt>0)drag.v=.7*drag.v+.3*((e.clientX-drag.lx)/dt);
+  drag.lx=e.clientX;drag.lt=e.timeStamp;target=pos;
+ }
+});
+function up(e){
+ if(!drag)return;const d=drag;drag=null;
+ if(!d.m){
+  const el=document.elementFromPoint(e.clientX,e.clientY),c=el&&el.closest?el.closest('.cv'):null;
+  if(c){const i=cards.indexOf(c);if(i===target&&still)openPlayer();else if(i>=0)moveTo(i)}
+  return;
+ }
+ moveTo(Math.round(pos-d.v*220/(G.W*.3)));
+}
+stage.addEventListener('pointerup',up);
+stage.addEventListener('pointercancel',up);
+
+$('#bk').addEventListener('click',function(){closePlayer()});
+$('#pr').addEventListener('click',function(){prev();hud()});
+$('#nx').addEventListener('click',function(){next();hud()});
+$('#pp').addEventListener('click',function(){toggle();hud()});
+$('#hot').addEventListener('mousemove',hud);
+$('#hot').addEventListener('click',hud);
+$('#shade').addEventListener('mousemove',hud);
+$('#fs').addEventListener('click',fsToggle);
+function fsToggle(){
+ try{
+  const d=document,el=d.documentElement;
+  if(d.fullscreenElement||d.webkitFullscreenElement){(d.exitFullscreen||d.webkitExitFullscreen).call(d)}
+  else{const r=(el.requestFullscreen||el.webkitRequestFullscreen).call(el);if(r&&r.catch)r.catch(function(){})}
+ }catch(e){}
+ app.focus();
+}
+function wake(){body.classList.remove('nocur');clearTimeout(curT);curT=setTimeout(function(){body.classList.add('nocur')},2500)}
+addEventListener('mousemove',wake);
+/* keep the remote talking to the app, not to the YouTube frame */
+addEventListener('blur',function(){setTimeout(function(){const a=document.activeElement;if(a&&a.tagName==='IFRAME')app.focus()},0)});
+document.addEventListener('visibilitychange',function(){
+ if(document.hidden){try{P.pauseVideo()}catch(e){}}
+ else if(mode==='wall'){still&&startPreview()}
+});
+
+function clock(){const d=new Date();let h=d.getHours(),m=d.getMinutes();const ap=h<12?'AM':'PM';h=h%12||12;$('#clock').textContent=h+':'+(m<10?'0':'')+m+' '+ap}
+clock();setInterval(clock,15000);
+addEventListener('resize',function(){clearTimeout(rzT);rzT=setTimeout(layout,120)});
+
+/* Samsung TV app: let the media and channel keys through */
+try{if(window.tizen&&window.tizen.tvinputdevice){['MediaPlayPause','MediaPlay','MediaPause','MediaStop','MediaFastForward','MediaRewind','ChannelUp','ChannelDown','1','2','3','4','5','6','7','8'].forEach(function(k){try{window.tizen.tvinputdevice.registerKey(k)}catch(e){}})}}catch(e){}
+
+/* start */
+let ch0=0;try{ch0=parseInt(localStorage.getItem('hr.ch'),10)||0}catch(e){}
+layout();setCh(ch0,true);wake();app.focus();
+
+window.onYouTubeIframeAPIReady=function(){
+ const pvars={autoplay:0,mute:1,controls:0,disablekb:1,fs:0,iv_load_policy:3,playsinline:1,rel:0,modestbranding:1,enablejsapi:1};
+ if(/^https?:/.test(location.protocol))pvars.origin=location.origin;
+ P=new window.YT.Player('yt',{width:'100%',height:'100%',videoId:list[target]?list[target].id:'',playerVars:pvars,
+  events:{onReady:function(){ytReady=true;try{P.mute()}catch(e){}if(mode==='wall'&&still)startPreview()},onStateChange:onState,onError:onErr}});
+};
+const ys=document.createElement('script');
+ys.src='https://www.youtube.com/iframe_api';
+ys.onerror=function(){toast("Can't reach YouTube right now. You can still browse the wall.")};
+document.body.appendChild(ys);
+if(location.protocol==='file:')setTimeout(function(){toast('Previews and playback need this page on a web address (see README).')},1200);
+}
+</script>
+</body>
+</html>
